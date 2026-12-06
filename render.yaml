@@ -1,0 +1,34 @@
+services:
+  # Веб-сервис для самого WordPress
+  - type: web
+    name: wordpress
+    runtime: docker
+    plan: starter # Для WordPress требуется платный план (не free)
+    envVars:
+      - key: WORDPRESS_DB_HOST
+        fromDatabase:
+          name: mysql-wordpress
+          property: host
+      - key: WORDPRESS_DB_NAME
+        fromDatabase:
+          name: mysql-wordpress
+          property: database
+      - key: WORDPRESS_DB_USER
+        fromDatabase:
+          name: mysql-wordpress
+          property: user
+      - key: WORDPRESS_DB_PASSWORD
+        fromDatabase:
+          name: mysql-wordpress
+          property: password
+    disk:
+      name: wordpress-data
+      mountPath: /var/www/html # Важно: сюда WordPress сохраняет загруженные файлы
+      sizeGB: 10
+
+# База данных MySQL (не PostgreSQL!)
+databases:
+  - name: mysql-wordpress
+    databaseName: wordpress
+    user: wordpress
+    plan: starter # База данных тоже требует платного плана
