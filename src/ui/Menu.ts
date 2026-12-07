@@ -18,10 +18,46 @@ export class Menu {
   private mouseX = 0;
   private mouseY = 0;
 
+  // Поле ввода имени игрока
+  private playerNameInput: HTMLInputElement;
+  private savedPlayerName: string = 'Player';
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     canvas.addEventListener('mousemove', this.onMouseMove);
     canvas.addEventListener('click', this.onClick);
+
+    // Создаём input динамически
+    this.playerNameInput = document.createElement('input');
+    this.playerNameInput.type = 'text';
+    this.playerNameInput.placeholder = 'Введите ваше имя';
+    this.playerNameInput.maxLength = 50;
+    this.playerNameInput.id = 'playerNameInput';
+
+    Object.assign(this.playerNameInput.style, {
+      position: 'absolute',
+      left: '50%',
+      top: '65%',
+      transform: 'translateX(-50%)',
+      padding: '10px 15px',
+      fontSize: '18px',
+      fontFamily: '"Segoe UI", system-ui, sans-serif',
+      background: 'rgba(0, 0, 0, 0.7)',
+      color: '#00f0ff',
+      border: '2px solid #00f0ff',
+      borderRadius: '8px',
+      outline: 'none',
+      textAlign: 'center',
+      zIndex: '100',
+      display: 'none',
+      boxShadow: '0 0 15px rgba(0, 240, 255, 0.5)',
+    });
+
+    document.body.appendChild(this.playerNameInput);
+
+    this.playerNameInput.addEventListener('input', () => {
+      this.savedPlayerName = this.playerNameInput.value.trim() || 'Player';
+    });
   }
 
   setUpgradeHandler(callback: UpgradeSelectCallback): void {
@@ -31,6 +67,27 @@ export class Menu {
   setStartHandler(callback: StartGameCallback): void {
     this.onStartGame = callback;
   }
+
+  // ============================================================
+  // Новые публичные методы для работы с именем игрока
+  // ============================================================
+
+  getPlayerName(): string {
+    return this.savedPlayerName || 'Player';
+  }
+
+  showNameInput(show: boolean): void {
+    this.playerNameInput.style.display = show ? 'block' : 'none';
+    if (show) {
+      this.playerNameInput.focus();
+      this.playerNameInput.setSelectionRange(
+        this.playerNameInput.value.length,
+        this.playerNameInput.value.length
+      );
+    }
+  }
+
+  // ============================================================
 
   render(
     ctx: CanvasRenderingContext2D,
@@ -326,5 +383,9 @@ export class Menu {
   destroy(): void {
     this.canvas.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('click', this.onClick);
+    // Удаляем поле ввода из DOM при уничтожении меню
+    if (this.playerNameInput.parentNode) {
+      this.playerNameInput.parentNode.removeChild(this.playerNameInput);
+    }
   }
 }

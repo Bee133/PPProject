@@ -78,6 +78,9 @@ export class Game {
     this.setupEventHandlers();
     this.handleResize();
     window.addEventListener('resize', this.handleResize);
+
+    // Показываем поле ввода имени сразу при старте (в главном меню)
+    this.menu.showNameInput(true);
   }
 
   /** Запуск игрового цикла */
@@ -112,6 +115,15 @@ export class Game {
     });
   }
 
+  /**
+   * Установка состояния игры с синхронизацией видимости поля ввода имени.
+   * Поле показывается только в главном меню ('menu').
+   */
+  private setState(newState: GameState): void {
+    this.state = newState;
+    this.menu.showNameInput(newState === 'menu');
+  }
+
   /** Начало новой игры */
   private startGame(): void {
     this.player.reset(0, 0);
@@ -122,7 +134,7 @@ export class Game {
     this.spawnSystem.reset();
     this.gameTime = 0;
     this.killCount = 0;
-    this.state = 'playing';
+    this.setState('playing');
     this.camera.snapTo(0, 0);
   }
 
@@ -239,7 +251,45 @@ export class Game {
 
     // Проверка смерти игрока
     if (!this.player.alive) {
-      this.state = 'gameOver';
+      this.handleGameOver();
+    }
+  }
+
+  /**
+   * Обработка завершения игры: смена состояния и отправка результата в MongoDB.
+   */
+  private handleGameOver(): void {
+    this.setState('gameOver');
+
+    // Отправляем результат асинхронно, не блокируя игровой цикл
+    void this.saveGameResult();
+  }
+
+  /**
+   * Отправка результата игры на бэкенд (Render → MongoDB Atlas).
+   * В качестве очков используется killCount. Замените на свою формулу, если нужно.
+   */
+  private async saveGameResult(): Promise<void> {
+    const playerName = this.menu.getPlayerName();
+    const score = this.killCount; // или this.gameTime, или комбинированная формула
+
+    const apiUrl = "https://ppprojectbackend.onrender.com";
+
+    try {
+      const response = await fetch(`${apiUrl}/api/game-results`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerName, score }),
+      });
+
+      if (response.ok) {
+        const saved = await response.json();
+        console.log('✅ Результат сохранён в MongoDB:', saved.data);
+      } else {
+        console.error('❌ Ошибка сохранения:', await response.text());
+      }
+    } catch (error) {
+      console.error('❌ Сетевая ошибка при сохранении результата:', error);
     }
   }
 
@@ -296,7 +346,7 @@ export class Game {
 
   /** Повышение уровня — пауза и выбор улучшения */
   private triggerLevelUp(): void {
-    this.state = 'levelUp';
+    this.setState('levelUp');
     this.upgradeOptions = this.upgradeSystem.generateOptions();
     ParticleEmitter.levelUpBurst(
       this.particlePool,
@@ -313,7 +363,7 @@ export class Game {
 
     const upgrade = this.upgradeOptions[index];
     this.upgradeSystem.applyUpgrade(this.player, upgrade.id);
-    this.state = 'playing';
+    this.setState('playing');
     this.upgradeOptions = [];
   }
 
